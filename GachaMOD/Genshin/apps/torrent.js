@@ -72,13 +72,47 @@ export class torrent extends plugin {
       if (all5.nowFive >= 2 || all4.nowFour >= 25) {
         recallMsg = 0
       }
-      if (this.e.isGroup) {
+      if (this.e.isGroup && !this.e.qqbot_official) {
         w = await common.makeForwardMsg(this.e, imgs, '点我查看抽卡结果')
         await this.reply(w, false, { recallMsg })
+      } else if (this.e.isGroup) {
+        // 官方 Bot 不支持合并转发：逐图发送；超过 5 张按每 5 张拼一张长图，避开单条 msg_id 的 5 次被动回复额度
+        for (const group of lodash.chunk(imgss, imgss.length > 5 ? 5 : 1)) {
+          if (group.length > 1) {
+            const longImg = await this.makeLongImage(group)
+            if (longImg) await this.reply(longImg, false, { recallMsg })
+            else for (const img of group) await this.reply(img, false, { recallMsg })
+          } else {
+            await this.reply(group[0], false, { recallMsg })
+          }
+          await common.sleep(300)
+        }
       } else {
         await this.reply(imgss, false, { recallMsg })
       }
     }
+  }
+
+  /** 把多张抽卡截图竖向拼成一张长图（官方群超过 5 张时用） */
+  async makeLongImage(imgs) {
+    const images = imgs.map(img => {
+      const file = img?.file
+      if (Buffer.isBuffer(file)) {
+        const mime = file[0] === 0x89 ? 'image/png' : file[0] === 0x52 ? 'image/webp' : 'image/jpeg'
+        return `data:${mime};base64,${file.toString('base64')}`
+      }
+      if (typeof file !== 'string') return ''
+      if (file.startsWith('data:')) return file
+      if (file.startsWith('base64://')) return `data:image/jpeg;base64,${file.slice(9)}`
+      return ''
+    }).filter(Boolean)
+    if (!images.length || images.length !== imgs.length) return null
+    return await puppeteer.screenshot('gacha', {
+      tplFile: './plugins/flower-plugin/GachaMOD/Genshin/resources/html/gacha/long.html',
+      saveId: `${this.e.user_id}_long`,
+      images,
+      quality: 80
+    })
   }
 
   /** 检查限制 */

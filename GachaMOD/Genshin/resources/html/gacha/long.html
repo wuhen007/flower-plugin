@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta http-equiv="content-type" content="text/html;charset=utf-8" />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        user-select: none;
+      }
+      body {
+        transform: scale(0.8);
+        transform-origin: 0 0;
+        position: absolute;
+      }
+      #container {
+        width: 1286px;
+      }
+      #container img {
+        display: block;
+        width: 1286px;
+        height: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="container">
+      {{each images}}
+      <img src="{{$value}}" />
+      {{/each}}
+    </div>
+  </body>
+</html>
